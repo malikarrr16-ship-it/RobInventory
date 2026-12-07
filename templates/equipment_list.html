@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Оборудование{% if archived %} · Архив{% endif %}</h1><p>Карточки, экземпляры и остатки</p></div>
+  <div class="actions">
+    {% if archived %}<a class="btn btn-light" href="{% url 'equipment_list' %}">Активное оборудование</a>{% else %}<a class="btn btn-light" href="{% url 'equipment_list' %}?archive=1">Архив</a>{% endif %}
+    {% if is_operator_role and not archived %}<a class="btn btn-primary" href="{% url 'equipment_add' %}">+ Добавить</a>{% endif %}
+  </div>
+</div>
+<div class="panel"><form class="filters" method="get">
+  {% if archived %}<input type="hidden" name="archive" value="1">{% endif %}
+  <input class="form-control" name="q" placeholder="Название, модель, код" value="{{ request.GET.q }}">
+  <select class="form-select" name="category"><option value="">Все категории</option>{% for x in categories %}<option value="{{ x.pk }}" {% if request.GET.category == x.pk|stringformat:'s' %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select>
+  <select class="form-select" name="condition"><option value="">Все состояния</option>{% for value,label in condition_choices %}<option value="{{ value }}" {% if request.GET.condition == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="form-select" name="location"><option value="">Все места</option>{% for x in locations %}<option value="{{ x.pk }}" {% if request.GET.location == x.pk|stringformat:'s' %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+  <select class="form-select" name="mode"><option value="">Все типы</option>{% for value,label in mode_choices %}<option value="{{ value }}" {% if request.GET.mode == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="form-select" name="sort"><option value="name">По названию</option><option value="category" {% if request.GET.sort == 'category' %}selected{% endif %}>По категории</option><option value="quantity" {% if request.GET.sort == 'quantity' %}selected{% endif %}>По доступному количеству</option><option value="created" {% if request.GET.sort == 'created' %}selected{% endif %}>По дате добавления</option></select>
+  <button class="btn btn-primary">Найти</button>
+  <a class="btn btn-light" href="{% url 'equipment_list' %}{% if archived %}?archive=1{% endif %}">Сбросить</a>
+</form></div>
+<div class="panel table-responsive"><table class="table table-hover"><thead><tr><th>Наименование</th><th>Категория</th><th>Модель</th><th>Тип</th><th>На учёте</th><th>Доступно</th><th>Выдано</th><th>Дата</th></tr></thead><tbody>
+{% for x in page %}<tr><td><a href="{% url 'equipment_detail' x.pk %}">{{ x.name }}</a>{% if not x.active %} <span class="badge bg-secondary">Архив</span>{% endif %}</td><td>{{ x.category }}</td><td>{{ x.model|default:'—' }}</td><td>{{ x.get_mode_display }}</td><td>{{ x.total_count }}</td><td><strong>{{ x.available_count }}</strong></td><td>{{ x.issued_count }}</td><td>{{ x.created_at|date:'d.m.Y' }}</td></tr>
+{% empty %}<tr><td colspan="8">{% if archived %}В архиве записей нет.{% else %}По запросу ничего не найдено.{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% include 'pagination.html' %}</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading">
+  <h1>{{ title }}{% if archived %} · Архив{% endif %}</h1>
+  <div class="actions">
+    {% if kind == 'category' %}
+      {% if archived %}<a class="btn btn-light" href="{% url 'category_list' %}">Активные категории</a>{% else %}<a class="btn btn-light" href="{% url 'category_list' %}?archive=1">Архив</a><a class="btn btn-primary" href="{% url 'category_add' %}">+ Добавить</a>{% endif %}
+    {% else %}
+      {% if archived %}<a class="btn btn-light" href="{% url 'location_list' %}">Активные места</a>{% else %}<a class="btn btn-light" href="{% url 'location_list' %}?archive=1">Архив</a><a class="btn btn-primary" href="{% url 'location_add' %}">+ Добавить</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+<div class="panel table-responsive"><table class="table"><thead><tr><th>Название</th><th>Описание</th><th>Статус</th><th></th></tr></thead><tbody>
+  {% for x in items %}<tr><td>{{ x }}</td><td>{{ x.description|default:'—' }}</td><td>{% if x.active %}Активно{% else %}Архив{% endif %}</td><td>{% if x.active %}<div class="actions"><a href="{% if kind == 'category' %}{% url 'category_edit' x.pk %}{% else %}{% url 'location_edit' x.pk %}{% endif %}">Изменить</a><form method="post" action="{% url 'archive' kind x.pk %}" onsubmit="return confirm('Архивировать?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Архивировать</button></form></div>{% else %}<form method="post" action="{% url 'restore_directory' kind x.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Восстановить</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">{% if archived %}В архиве записей нет.{% else %}Записей нет.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
