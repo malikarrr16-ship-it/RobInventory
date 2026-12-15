@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><div><a class="crumb" href="{% url back_url %}">← Назад</a><h1>{{ title }}</h1></div></div>
+<div class="panel form-panel">
+  <form method="post" enctype="multipart/form-data" onsubmit="const k=this.querySelector('select[name=kind]');return !k || k.value!=='writeoff' || confirm('Подтвердить списание?')">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="field">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if quick_location and is_admin_role and field.name == 'default_location' %}<button class="btn btn-link btn-sm py-0 px-0" type="button" data-bs-toggle="modal" data-bs-target="#quickLocationModal">+ Новое место</button>{% endif %}
+        </div>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Сохранить</button><a class="btn btn-light" href="{% url back_url %}">Отмена</a></div>
+  </form>
+</div>
+
+{% if quick_location and is_admin_role %}
+<div class="modal fade" id="quickLocationModal" tabindex="-1" aria-labelledby="quickLocationTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form id="quick-location-form" method="post" action="{% url 'location_quick_create' %}">
+      {% csrf_token %}
+      <div class="modal-header"><h2 class="modal-title fs-5" id="quickLocationTitle">Новое место хранения</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none" id="quick-location-errors" role="alert"></div>
+        <div class="field mb-3"><label for="quick-location-name">Название</label><input class="form-control" id="quick-location-name" name="name" maxlength="120" required></div>
+        <div class="field"><label for="quick-location-parent">Родительское место</label><select class="form-select" id="quick-location-parent" name="parent"><option value="">Без родительского места</option>{% for place in quick_location_parents %}<option value="{{ place.pk }}">{{ place }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button><button class="btn btn-primary" type="submit">Создать и выбрать</button></div>
+    </form>
+  </div></div>
+</div>
+<script>
+  document.getElementById('quick-location-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const form = this;
+    const submit = form.querySelector('button[type=submit]');
+    const errors = document.getElementById('quick-location-errors');
+    errors.classList.add('d-none');
+    submit.disabled = true;
+    try {
+      const response = await fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin'});
+      const data = await response.json();
+      if (!response.ok) {
+        const messages = Object.values(data.errors || {}).flat();
+        errors.textContent = messages.join(' ') || 'Не удалось создать место хранения.';
+        errors.classList.remove('d-none');
+        return;
+      }
+      const select = document.getElementById('id_default_location');
+      const option = new Option(data.label, data.id, true, true);
+      select.add(option);
+      select.value = String(data.id);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('quickLocationModal')).hide();
+      form.reset();
+    } catch (error) {
+      errors.textContent = 'Не удалось сохранить место. Обновите страницу и повторите попытку.';
+      errors.classList.remove('d-none');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

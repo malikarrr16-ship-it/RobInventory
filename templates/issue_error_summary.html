@@ -1,0 +1,9 @@
+<div class="issue-error alert alert-danger" {% if placement != 'bottom' %}role="alert"{% endif %}>
+  <strong>Выдача не оформлена</strong>
+  <ul class="mb-0 mt-2">
+    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+    {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+    {% for error in items.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+    {% for entry in items %}{% for error in entry.non_field_errors %}<li>Позиция {{ forloop.parentloop.counter }}: {{ error }}</li>{% endfor %}{% for field in entry %}{% for error in field.errors %}<li>Позиция {{ forloop.parentloop.parentloop.counter }}, {{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}{% endfor %}
+  </ul>
+</div>

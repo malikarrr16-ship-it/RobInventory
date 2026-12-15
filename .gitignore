@@ -1,0 +1,9 @@
+.pgdata/
+.pglog
+.env
+__pycache__/
+*.pyc
+media/
+staticfiles/
+.venv/
+.coverage

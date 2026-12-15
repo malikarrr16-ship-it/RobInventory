@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><h1>Новая выдача</h1></div>
+{% if has_errors %}{% include 'issue_error_summary.html' %}{% endif %}
+<div class="panel"><form method="post">{% csrf_token %}
+  <div class="form-grid">{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div>
+  <h2 class="mt-4">Позиции</h2>{{ items.management_form }}
+  <div id="issue-items">{% for entry in items %}<div class="issue-item border-top pt-3"><div class="form-grid">{% for field in entry %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div><div class="availability-hint mt-2" data-availability aria-live="polite"></div></div>{% endfor %}</div>
+  <button type="button" class="btn btn-outline-primary mt-3" id="add-item">+ Добавить позицию</button>
+  {% if has_errors %}<div class="mt-4">{% include 'issue_error_summary.html' with placement='bottom' %}</div>{% endif %}
+  <div class="form-actions"><button class="btn btn-primary">Оформить выдачу</button><a class="btn btn-light" href="{% url 'issue_list' %}">Отмена</a></div>
+</form></div>
+<template id="empty-item"><div class="issue-item border-top pt-3"><div class="form-grid">{% for field in items.empty_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div><div class="availability-hint mt-2" data-availability aria-live="polite"></div></div></template>
+{{ availability|json_script:'issue-availability' }}{{ unit_names|json_script:'issue-unit-names' }}
+<script>
+const stock = JSON.parse(document.getElementById('issue-availability').textContent);
+const units = JSON.parse(document.getElementById('issue-unit-names').textContent);
+function showAvailability(row) {
+  const equipment = row.querySelector('[name$="-equipment"]');
+  const location = row.querySelector('[name$="-location"]');
+  const quantity = row.querySelector('[name$="-quantity"]');
+  const hint = row.querySelector('[data-availability]');
+  if (!equipment.value || !location.value) { hint.textContent = 'Выберите оборудование и место хранения, чтобы увидеть доступный остаток.'; hint.className = 'availability-hint mt-2'; return; }
+  const places = stock[equipment.value] || {};
+  const available = Number(places[location.value] || 0);
+  const elsewhere = Object.entries(places).reduce((sum, [id, count]) => sum + (id === location.value ? 0 : Number(count)), 0);
+  const unit = units[equipment.value] || 'ед.';
+  hint.textContent = `В выбранном месте доступно ${available} ${unit}.` + (elsewhere ? ` В других местах: ${elsewhere} ${unit}.` : '');
+  hint.className = 'availability-hint mt-2 ' + (Number(quantity.value) > available ? 'is-short' : 'is-available');
+}
+document.getElementById('issue-items').addEventListener('change', e => { const row = e.target.closest('.issue-item'); if (row) showAvailability(row); });
+document.getElementById('issue-items').addEventListener('input', e => { const row = e.target.closest('.issue-item'); if (row) showAvailability(row); });
+document.getElementById('add-item').addEventListener('click', function () {
+  const total = document.getElementById('id_items-TOTAL_FORMS');
+  const index = Number(total.value);
+  document.getElementById('issue-items').insertAdjacentHTML('beforeend', document.getElementById('empty-item').innerHTML.replaceAll('__prefix__', String(index)));
+  total.value = index + 1;
+  showAvailability(document.querySelector('#issue-items .issue-item:last-child'));
+});
+document.querySelectorAll('#issue-items .issue-item').forEach(showAvailability);
+</script>
+{% endblock %}
